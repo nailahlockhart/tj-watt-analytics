@@ -19,8 +19,17 @@ df = watt.groupby("season").agg(
     qb_hits=("def_qb_hits", "sum"),
     forced_fumbles=("def_fumbles_forced", "sum"),
 ).reset_index()
+# Games played from snap counts (more reliable than stat lines)
+snaps = nfl.load_snap_counts(seasons).to_pandas()
+played = snaps[
+    (snaps["player"] == "T.J. Watt")
+    & (snaps["game_type"] == "REG")
+    & (snaps["defense_snaps"] > 0)
+]
+games_played = played.groupby("season")["week"].count().rename("games_played").reset_index()
+df = df.merge(games_played, on="season")
+df["games"] = df["games_played"]
 df["sacks_per_game"] = df["sacks"] / df["games"]
-
 # Steelers regular-season games each year, from the schedule
 sched = nfl.load_schedules(seasons).to_pandas()
 pit = sched[(sched["game_type"] == "REG") & ((sched["home_team"] == "PIT") | (sched["away_team"] == "PIT"))]
